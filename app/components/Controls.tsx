@@ -44,6 +44,23 @@ export default function Controls({
         </div>
       )}
 
+      {/* Shape Option */}
+      <div className="controls__section">
+        <label className="controls__label">Shape</label>
+        <select
+          value={settings.shape}
+          onChange={(e) => updateSetting('shape', e.target.value as any)}
+          className="controls__select"
+        >
+          <option value="curtain">Curtain</option>
+          <option value="solid-circle">Solid Circle</option>
+          <option value="outline-circle">Outline Circle</option>
+          <option value="wavy-line">Wavy Line</option>
+          <option value="cross">Cross</option>
+          <option value="diamond">Diamond</option>
+        </select>
+      </div>
+
       {/* Density */}
       <div className="controls__section">
         <div className="controls__label-row">

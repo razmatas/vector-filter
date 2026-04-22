@@ -35,25 +35,85 @@ export function renderToCanvas(
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-  // Draw each cell as a centered rectangle whose width scales with brightness
+  // Draw foreground elements
   ctx.fillStyle = fgColor;
+  ctx.strokeStyle = fgColor;
+  ctx.lineWidth = 1.5;
 
   for (let row = 0; row < rows; row++) {
     const y = row * cellH;
+    const cy = y + cellH / 2;
 
     for (let col = 0; col < cols; col++) {
       const rawBrightness = grid[row]?.[col] ?? 0;
       const brightness = remapBrightness(rawBrightness, threshold);
 
-      // Width of the foreground rectangle scales with brightness
-      const barWidth = brightness * cellW;
+      if (brightness < 0.05) continue; // Skip nearly invisible details
 
-      if (barWidth < 0.5) continue; // Skip nearly invisible bars
+      const x = col * cellW;
+      const cx = x + cellW / 2;
+      const maxDim = Math.min(cellW, cellH);
 
-      // Center the bar within the cell
-      const x = col * cellW + (cellW - barWidth) / 2;
+      switch (settings.shape) {
+        case 'curtain': {
+          const barWidth = brightness * cellW;
+          const startX = cx - barWidth / 2;
+          ctx.fillRect(startX, y, barWidth, cellH + 0.5);
+          break;
+        }
 
-      ctx.fillRect(x, y, barWidth, cellH + 0.5); // +0.5 to avoid hairline gaps between rows
+        case 'solid-circle': {
+          const radius = (brightness * maxDim) / 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+
+        case 'outline-circle': {
+          const radius = (brightness * maxDim) / 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
+
+        case 'wavy-line': {
+          const amplitude = (brightness * cellH) / 2;
+          ctx.beginPath();
+          ctx.moveTo(x, cy);
+          // S-curve approximating a wave cycle
+          ctx.bezierCurveTo(
+            x + cellW * 0.25, cy - amplitude * 2,
+            x + cellW * 0.75, cy + amplitude * 2,
+            x + cellW, cy
+          );
+          ctx.stroke();
+          break;
+        }
+
+        case 'cross': {
+          const size = brightness * maxDim;
+          const thickness = Math.max(1, size * 0.2); // 20% of size
+          // horizontal bar
+          ctx.fillRect(cx - size / 2, cy - thickness / 2, size, thickness);
+          // vertical bar
+          ctx.fillRect(cx - thickness / 2, cy - size / 2, thickness, size);
+          break;
+        }
+
+        case 'diamond': {
+          const size = (brightness * maxDim) / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - size);
+          ctx.lineTo(cx + size, cy);
+          ctx.lineTo(cx, cy + size);
+          ctx.lineTo(cx - size, cy);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        }
+      }
     }
   }
 }
